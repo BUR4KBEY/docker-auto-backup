@@ -32,7 +32,7 @@ async fn main() {
 }
 
 async fn run() -> Result<(), String> {
-    if let Some(config) = get_config() {
+    if let Some(config) = get_config()? {
         info!("config file found");
         backup::create_docker_containers_backup(&config)?;
     }
