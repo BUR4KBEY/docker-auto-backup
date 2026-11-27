@@ -31,19 +31,17 @@ We use Docker containers to run this project, following these steps:
          - /path/to/data/we/want/to/backup:/backup/service-1:ro
    ```
 
-2. Firstly, our Rust application spawns a `temp` folder, an identical copy of the `/backup` folder, for both compression and encryption purposes.
+2. Firstly, we employ `tar` to combine all files and folders into a single stream.
 
-3. Then, we employ `tar` to combine all files and folders into a single binary.
+3. Following that, we utilize `zstd` to compress the stream.
 
-4. Following that, we utilize `zstd` to compress the tar file.
+4. Then, we employ `gpg` to encrypt the compressed stream. These three steps run as one pipeline, so no unencrypted copy of your data is written to disk.
 
-5. Post-compression, we employ `gpg` to encrypt the compressed tar file.
+5. The next stop involves uploading the encrypted compressed tar file to cloud providers like [Google Drive](https://www.google.com/drive) and [BackBlaze B2](https://www.backblaze.com/cloud-storage).
 
-6. The next stop involves uploading the encrypted compressed tar file to cloud providers like [Google Drive](https://www.google.com/drive) and [BackBlaze B2](https://www.backblaze.com/cloud-storage).
+6. To wrap things up, a cleanup process is initiated, tidying up the aftermath of the backup generation.
 
-7. To wrap things up, a cleanup process is initiated, tidying up the aftermath of the backup generation.
-
-This entire sequence of operations is automated through cronjobs.
+This entire sequence of operations is automated through cronjobs. If any step fails, the run stops and the failure notification is sent (when `NTFY_URL` is set). A scheduled run is skipped while the previous one is still running.
 
 ## Deploying 🚀
 
@@ -148,6 +146,8 @@ In this configuration file:
 > [!NOTE]  
 > The reason we use `/data/.` instead of `/data` is that the retrieval process depends on the `docker cp` command. Imagine you want to mount the `/data` folder to `/backups/service-1`. If you don't use `/data/.`, it will mount to `/backups/service-1/data` instead of `/backups/service-1`.
 
+Each line of a script runs as its own `sh -c` command inside the container. If a script line, a `docker cp` or the config itself fails (for example an entry in `files` without exactly one `:`), the whole backup fails instead of uploading incomplete data. Append `|| true` to lines that are allowed to fail. The post-build script still runs when an earlier step of its container failed, so it can undo what the pre-build script did.
+
 To use this configuration file, mount it to the container along with the Docker socket:
 
 ```yml
@@ -162,7 +162,7 @@ services:
 
 ## Development 🔧
 
-Setting up your Rust development environment is pretty standard. However, to streamline the process and spare you from constantly running the `cargo run` command with a slew of environment variables, you can use `./dev.sh`.
+Setting up your Rust development environment is pretty standard (Rust 1.89 or newer). However, to streamline the process and spare you from constantly running the `cargo run` command with a slew of environment variables, you can use `./dev.sh`.
 
 To set it up:
 
@@ -179,7 +179,7 @@ To set it up:
 
 Imagine you've downloaded a backup, and now you're ready to unpack it. Sure, you could type a bunch of commands, but here's a simpler way:
 
-Run the `./unpack_backup.sh backup_file.tar.zst.gpg` script on your host machine. You'll be prompted to enter your passphrase. Once done, you should find a `backup` folder in your current working directory.
+Run the `./unpack_backup.sh backup_file.tar.zst.gpg` script on your host machine (it needs `gpg`, `zstd` and `tar`). You'll be prompted to enter your passphrase. Once done, you should find a `backup` folder in your current working directory.
 
 ## ☕ Support
 
