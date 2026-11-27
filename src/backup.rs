@@ -32,7 +32,7 @@ pub fn create_backup() -> String {
         .env("DATE", &date);
     spawn_child_process(&mut command);
 
-    String::from(format!("{}.tar.zst.gpg", &date))
+    format!("{}.tar.zst.gpg", date)
 }
 
 pub fn cleanup(file_name: &str) {
@@ -103,7 +103,7 @@ pub async fn create_docker_containers_backup(config: &Config) {
             let mut cp_command = Command::new("docker");
             cp_command
                 .arg("cp")
-                .arg(format!("{}:{}", &container.name, target_path))
+                .arg(format!("{}:{}", container.name, target_path))
                 .arg(backup_path);
             spawn_child_process(&mut cp_command);
 

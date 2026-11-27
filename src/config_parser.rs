@@ -25,17 +25,6 @@ pub struct ContainerConfig {
 #[derive(Debug)]
 pub struct BackupFile(pub String, pub String);
 
-impl Default for ContainerConfig {
-    fn default() -> Self {
-        ContainerConfig {
-            name: String::new(),
-            files: Vec::new(),
-            pre_build_script: None,
-            post_build_script: None,
-        }
-    }
-}
-
 impl std::str::FromStr for BackupFile {
     type Err = &'static str;
 
