@@ -26,7 +26,7 @@ impl BackBlazeB2Storage {
         }
     }
 
-    fn get_bucket(&self) -> Result<Bucket, S3Error> {
+    fn get_bucket(&self) -> Result<Box<Bucket>, S3Error> {
         let bucket = Bucket::new(
             &self.bucket_name,
             Region::Custom {
