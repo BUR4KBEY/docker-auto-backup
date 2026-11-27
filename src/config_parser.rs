@@ -61,7 +61,7 @@ fn read_config() -> Result<String, Box<dyn Error>> {
 
 pub fn get_config() -> Option<Config> {
     match read_config() {
-        Ok(config) => match serde_yaml::from_str(&config) {
+        Ok(config) => match serde_saphyr::from_str(&config) {
             Ok(parsed_config) => Some(parsed_config),
             Err(e) => {
                 error!("error parsing config: {}", e);

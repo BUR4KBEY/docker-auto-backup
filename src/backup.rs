@@ -6,14 +6,14 @@ use crate::{
 
 use std::process::Command;
 
-use chrono::{DateTime, Local};
+use jiff::ZonedDateTime;
 
 use tracing::{error, info};
 
 pub fn create_backup() -> String {
     let date = {
-        let now: DateTime<Local> = Local::now();
-        let formatted = now.format("%Y-%m-%d_%H-%M-%p");
+        let now = ZonedDateTime::now();
+        let formatted = now.strftime("%Y-%m-%d_%H-%M-%p");
 
         info!(
             "creating a new backup with the formatted date \"{}\"",
