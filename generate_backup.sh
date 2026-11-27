@@ -1,15 +1,16 @@
 #!/bin/bash
+set -euo pipefail
 
-: ${BACKUP_FOLDER_PATH:=./backup}
+: "${BACKUP_FOLDER_PATH:=./backup}"
 
-if ! [[ "$ZSTD_COMPRESSION_LEVEL" =~ ^[0-9]+$ ]] || ((ZSTD_COMPRESSION_LEVEL < 1 || ZSTD_COMPRESSION_LEVEL > 22)); then
+if ! [[ "${ZSTD_COMPRESSION_LEVEL:-}" =~ ^[0-9]+$ ]] || ((ZSTD_COMPRESSION_LEVEL < 1 || ZSTD_COMPRESSION_LEVEL > 22)); then
     ZSTD_COMPRESSION_LEVEL=19
 fi
 
 check_var() {
   local var_name="$1"
 
-  if [ -z "${!var_name}" ]; then
+  if [ -z "${!var_name:-}" ]; then
     echo "\$$var_name is either unset or empty."
     exit 1
   fi
@@ -18,15 +19,13 @@ check_var() {
 check_var "GPG_RECIPIENT"
 check_var "DATE"
 
-mkdir temp
-cp -r $BACKUP_FOLDER_PATH temp
+out="./$DATE.tar.zst.gpg"
+trap 'rm -f "$out.part"' EXIT
 
-tar -cf temp/backup.tar -C temp backup
+# Stream tar -> zstd -> gpg so no unencrypted copy of the data touches the disk.
+# Members are stored under "backup/" whatever the folder is called (S: leave symlink targets alone).
+tar -cf - -C "$BACKUP_FOLDER_PATH" --transform 's,^\.,backup,S' . |
+  zstd -q "-$ZSTD_COMPRESSION_LEVEL" -c |
+  gpg --batch --yes --always-trust --encrypt --recipient "$GPG_RECIPIENT" --output "$out.part"
 
-zstd "-$ZSTD_COMPRESSION_LEVEL" temp/backup.tar
-
-gpg --always-trust --encrypt --recipient $GPG_RECIPIENT --out temp/backup.tar.zst.gpg temp/backup.tar.zst
-
-mv temp/backup.tar.zst.gpg ./$DATE.tar.zst.gpg
-
-rm -rf temp
+mv "$out.part" "$out"
