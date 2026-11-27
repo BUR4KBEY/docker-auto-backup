@@ -7,7 +7,7 @@ mod utils;
 
 use backblaze::BackBlazeB2Uploader;
 use config_parser::get_config;
-use tracing::{Level, info};
+use tracing::{Level, error, info};
 use tracing_subscriber::FmtSubscriber;
 
 #[tokio::main]
@@ -18,19 +18,35 @@ async fn main() {
 
     tracing::subscriber::set_global_default(subscriber).expect("setting default subscriber failed");
 
+    match run().await {
+        Ok(()) => {
+            ntfy::send_notification("Backblaze B2 - Backup Successful ✅").await;
+            info!("done");
+        }
+        Err(e) => {
+            error!("{}", e);
+            ntfy::send_notification("Backblaze B2 - Backup Failed ⚠️").await;
+            std::process::exit(1);
+        }
+    }
+}
+
+async fn run() -> Result<(), String> {
     if let Some(config) = get_config() {
         info!("config file found");
-        backup::create_docker_containers_backup(&config).await;
+        backup::create_docker_containers_backup(&config)?;
     }
 
-    let out_file_name = backup::create_backup();
+    let out_file_name = backup::create_backup()?;
     info!("created backup file \"{}\"", &out_file_name);
 
-    BackBlazeB2Uploader::upload_file_as_stream(
+    let result = BackBlazeB2Uploader::upload_file_as_stream(
         &out_file_name,
         &format!("backups/{}", out_file_name),
     )
     .await;
 
-    info!("done");
+    backup::cleanup(&out_file_name);
+
+    result
 }
