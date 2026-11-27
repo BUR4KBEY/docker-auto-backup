@@ -1,6 +1,6 @@
 use reqwest::{Certificate, Client};
 use std::fs;
-use tracing::{info, error};
+use tracing::{error, info};
 
 use crate::utils;
 
@@ -27,7 +27,6 @@ pub async fn send_notification(message: &str) {
                     std::process::exit(1);
                 }
             };
-
 
             client = client.add_root_certificate(cert);
         }

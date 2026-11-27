@@ -7,7 +7,7 @@ mod utils;
 
 use backblaze::BackBlazeB2Uploader;
 use config_parser::get_config;
-use tracing::{info, Level};
+use tracing::{Level, info};
 use tracing_subscriber::FmtSubscriber;
 
 #[tokio::main]
@@ -28,7 +28,7 @@ async fn main() {
 
     BackBlazeB2Uploader::upload_file_as_stream(
         &out_file_name,
-        &format!("backups/{}", &out_file_name),
+        &format!("backups/{}", out_file_name),
     )
     .await;
 

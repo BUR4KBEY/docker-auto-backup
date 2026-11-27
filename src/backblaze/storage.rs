@@ -1,6 +1,5 @@
 use s3::creds::Credentials;
 use s3::error::S3Error;
-// use s3::request::ResponseData;
 use s3::{Bucket, Region};
 use tokio::fs::File;
 
@@ -44,13 +43,6 @@ impl BackBlazeB2Storage {
 
         Ok(bucket)
     }
-
-    // pub async fn upload(&self, path: &str, data: &[u8]) -> Result<ResponseData, S3Error> {
-    //     let bucket = self.get_bucket()?;
-    //     let response_data = bucket.put_object(path, data).await?;
-
-    //     Ok(response_data)
-    // }
 
     pub async fn upload_stream(&self, path: &str, file: &mut File) -> Result<(), S3Error> {
         let bucket = self.get_bucket()?;
