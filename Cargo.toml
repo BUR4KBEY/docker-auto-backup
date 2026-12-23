@@ -15,4 +15,4 @@ tracing-subscriber = "0.3.23"
 # Stays on 0.12: rust-s3 depends on it, so 0.13 would build a second HTTP/TLS stack.
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 serde = { version = "1.0", features = ["derive"] }
-serde-saphyr = "2.2"
+serde-saphyr = "3.0"
